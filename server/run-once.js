@@ -20,7 +20,7 @@ for (const [name, on, fn] of [['sale', config.ingestSale, ingestSale], ['tenders
   }
 }
 if (config.ingestTenders) {
-  try { await enrichTenders(db, { budgetMs: Math.max(60e3, 22 * 60e3 - (Date.now() - started)) }); } catch (e) { console.error('[enrich]', e.message); }
+  try { await enrichTenders(db, { limit: 15000, budgetMs: Math.max(60e3, 22 * 60e3 - (Date.now() - started)) }); } catch (e) { console.error('[enrich]', e.message); }
 }
 console.log('[cleanup] видалено', db.cleanup(config.retentionDays));
 db.setState('last_ingest_at', new Date().toISOString());

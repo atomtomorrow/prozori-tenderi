@@ -59,7 +59,17 @@ export function exportStatic(db, out) {
     const b = i.toString(16).padStart(2, '0');
     fs.writeFileSync(path.join(out, 'data', 'd', `${b}.json`), JSON.stringify(buckets.get(b) || {}));
   }
+  // лічильники головної — за тим, що реально опубліковано (відкриті лоти)
   const m = db.meta();
+  const OPEN_IDX = COLS.indexOf('status'), G_IDX = COLS.indexOf('groups'), F_IDX = COLS.indexOf('firstSeen');
+  const since = new Date(Date.now() - 24 * 3600e3).toISOString().slice(0, 16);
+  m.groups = {}; m.kinds = {}; m.newToday = 0;
+  for (const [k, list] of Object.entries(lists)) for (const row of list) {
+    if (!OPEN_STATUSES.includes(row[OPEN_IDX])) continue;
+    m.kinds[k] = (m.kinds[k] || 0) + 1;
+    for (const g of row[G_IDX]) m.groups[g] = (m.groups[g] || 0) + 1;
+    if (row[F_IDX] > since) m.newToday++;
+  }
   fs.writeFileSync(path.join(out, 'data', 'meta.json'), JSON.stringify({
     ...m,
     static: true,
