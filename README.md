@@ -8,7 +8,14 @@ web/      PWA без збірки: index.html, app.js, styles.css, sw.js, manife
 store/    тексти й графіка для Google Play
 ```
 
-## Чому потрібен сервер
+## Як працює зараз (безкоштовно, без сервера)
+- **Дані та сайт:** workflow `data.yml` кожні 30 хв забирає зміни з Prozorro.Sale і Prozorro, догружає повні картки відкритих тендерів і публікує сайт з даними на GitHub Pages: https://atomtomorrow.github.io/prozori-tenderi/. Пошук і фільтри працюють прямо на телефоні.
+- **APK:** workflow `android.yml` збирає Android-оболонку (`android/`) при кожній зміні в цій папці і публікує APK та AAB у [Releases](https://github.com/atomtomorrow/prozori-tenderi/releases). Оновлювати APK заради нових даних не потрібно: він завжди відкриває актуальний сайт.
+- **Партнерське посилання:** Settings → Secrets and variables → Actions → **Variables** → `PARTNER_AUCTION_URL` (наприклад `https://partner.ua/auction/{code}?ref=ID`). Набуде чинності з наступним оновленням даних.
+- **Ключ для Google Play:** зараз APK підписаний постійним debug-ключем із репозиторію, тому оновлення ставляться поверх попередньої версії. Для Play додайте секрети `KEYSTORE_B64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`.
+- Push-сповіщення в цьому режимі вимкнені: нові лоти за збереженими пошуками видно при відкритті застосунку. Щоб увімкнути push, запустіть серверний режим (нижче).
+
+## Серверний режим: навіщо він потрібен
 У стрічці Prozorro.Sale (`procedure.prozorro.sale/api/search/byDateModified`) немає фільтрів на стороні сервера, а за день змінюється 400–1400 аукціонів. Тому сервер кожні 10 хв забирає зміни у свою базу і відповідає застосунку миттєво. Тендери він бере з `public-api.prozorro.gov.ua/api/2.5/tenders` кожні 15 хв. Процедури без відкритої участі (reporting, negotiation) не зберігає. Завершені лоти видаляє через 30 днів.
 
 Ліцензія Prozorro.Sale дозволяє повторне використання даних, зокрема комерційне, за умови посилання на джерело. Посилання є в кожній картці лоту.
