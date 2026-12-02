@@ -80,11 +80,11 @@ function wrap(db) {
     setState: (k, v) => st.setState.run(k, String(v)),
 
     /** Повертає 'inserted' | 'updated' | 'unchanged' */
-    upsert(it) {
+    upsert(it, { force = false } = {}) {
       const ex = st.getRid.get(it.id);
       const groups = ',' + it.groups.join(',') + ',';
       const detail = JSON.stringify(it.detail || {});
-      if (ex && ex.date_modified >= it.dateModified) return 'unchanged';
+      if (ex && !force && ex.date_modified >= it.dateModified) return 'unchanged';
       if (ex) {
         st.update.run(it.kind, it.code, it.title, it.status, groups, it.region, it.locality, it.price, it.currency, it.valuePeriod,
           it.deadline, it.auctionStart, it.dateModified, it.seller, it.platform, it.photo, it.lat, it.lon, detail, ex.rid);
@@ -102,6 +102,14 @@ function wrap(db) {
     tx(fn) {
       db.exec('BEGIN');
       try { const r = fn(); db.exec('COMMIT'); return r; } catch (e) { db.exec('ROLLBACK'); throw e; }
+    },
+
+    /** Відкриті тендери без повної картки (стрічка не віддає назву/суму/категорію) */
+    tendersToEnrich(limit) {
+      const open = OPEN_STATUSES.map(() => '?').join(',');
+      return db.prepare(`SELECT id, json_extract(detail, '$.tenderUuid') AS uuid FROM items
+        WHERE kind='tender' AND status IN (${open}) AND coalesce(json_extract(detail, '$.full'), 0) = 0
+        ORDER BY date_modified DESC LIMIT ?`).all(...OPEN_STATUSES, limit);
     },
 
     get(id) {

@@ -11,7 +11,7 @@ process.env.PARTNER_AUCTION_URL = 'https://partner.example/a/{code}?ref=42';
 
 const { parseSale, parseTender, normRegion } = await import('../normalize.js');
 const { openDb } = await import('../db.js');
-const { ingestSale, ingestTenders, cursorOf, bumpCursor } = await import('../ingest.js');
+const { ingestSale, ingestTenders, enrichTenders, cursorOf, bumpCursor } = await import('../ingest.js');
 const { encrypt, decrypt, vapidHeader, vapidKeys } = await import('../push.js');
 const { notifyAlerts, plural } = await import('../notifier.js');
 const { createServer } = await import('../server.js');
@@ -233,4 +233,21 @@ test('HTTP API', async () => {
     assert.equal((await fetch(base + '/../server/config.js')).status, 404);
     assert.deepEqual(await (await fetch(base + '/.well-known/assetlinks.json')).json(), []);
   } finally { srv.close(); }
+});
+
+test('enrichTenders fills title/value/category for open tenders', async () => {
+  const db = freshDb();
+  db.upsert(parseTender({ id: 'u1', tenderID: 'UA-1', dateModified: '2026-12-01T10:00:00+02:00', status: 'active.tendering', procurementMethodType: 'aboveThreshold' }));
+  db.upsert(parseTender({ id: 'u2', tenderID: 'UA-2', dateModified: '2026-12-01T10:00:00+02:00', status: 'active.qualification', procurementMethodType: 'aboveThreshold' }));
+  assert.equal(db.tendersToEnrich(10).length, 1);
+  const s = await enrichTenders(db, { fetcher: async (url) => ({ data: { id: 'u1', tenderID: 'UA-1', dateModified: '2026-12-01T10:00:00+02:00', status: 'active.tendering',
+    procurementMethodType: 'aboveThreshold', title: 'Ремонт мосту', mainProcurementCategory: 'works', value: { amount: 5e6, currency: 'UAH' },
+    items: [{ description: 'Ремонт', classification: { id: '45221111-3', description: 'Мости' } }] } }) });
+  assert.equal(s.enriched, 1);
+  const it = db.get('t:u1');
+  assert.equal(it.title, 'Ремонт мосту');
+  assert.deepEqual(it.groups, ['works']);
+  assert.equal(it.price, 5e6);
+  assert.equal(it.detail.full, true);
+  assert.equal(db.tendersToEnrich(10).length, 0);
 });

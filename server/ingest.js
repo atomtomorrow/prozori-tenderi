@@ -90,6 +90,32 @@ function tenderUrl(params) {
   return u.toString();
 }
 
+/** Догружає повні картки відкритих тендерів (паралельно, з обмеженням часу) */
+export async function enrichTenders(db, { fetcher = fetchJson, limit = 3000, concurrency = 8, budgetMs = 10 * 60e3 } = {}) {
+  const todo = db.tendersToEnrich(limit);
+  const started = Date.now();
+  const stats = { todo: todo.length, enriched: 0, closed: 0, failed: 0 };
+  let i = 0;
+  const worker = async () => {
+    while (i < todo.length && Date.now() - started < budgetMs) {
+      const t = todo[i++];
+      try {
+        const raw = (await fetcher(`${config.tenderFeedUrl}/${t.uuid}`, { tries: 3, timeoutMs: 20000 }))?.data;
+        const it = parseTender(raw);
+        if (!it) { stats.closed++; continue; }
+        it.detail.full = true;
+        db.upsert(it, { force: true });
+        stats.enriched++;
+      } catch (e) {
+        stats.failed++;
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: concurrency }, worker));
+  log('tenders enrich', JSON.stringify(stats));
+  return stats;
+}
+
 export async function ingestTenders(db, { fetcher = fetchJson, maxPages = 300 } = {}) {
   const stats = { pages: 0, inserted: 0, updated: 0, unchanged: 0, skipped: 0 };
   let offset = db.getState('tender_offset');

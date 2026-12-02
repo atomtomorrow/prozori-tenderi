@@ -33,6 +33,7 @@ export function exportStatic(db, out) {
   for (const r of rows) {
     if (term.has(r.status)) continue;
     if (r.kind === 'tender' && !OPEN_STATUSES.includes(r.status)) continue; // тендери — лише відкриті
+    if (r.kind === 'tender' && !r.detail?.includes('"full":true')) continue; // ще без назви та суми
     const detail = r.detail ? JSON.parse(r.detail) : {};
     const groups = r.groups.split(',').filter(Boolean);
     const card = {

@@ -5,7 +5,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import { config } from './config.js';
 import { openDb } from './db.js';
-import { ingestSale, ingestTenders, fetchJson } from './ingest.js';
+import { ingestSale, ingestTenders, enrichTenders, fetchJson } from './ingest.js';
 import { notifyAlerts } from './notifier.js';
 import { vapidKeys } from './push.js';
 import { GROUPS, SALE_GROUPS, TENDER_GROUPS, STATUS, REGIONS, linksFor, fill, iso } from './normalize.js';
@@ -237,7 +237,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       await ingestSale(db); db.setState('last_ingest_at', new Date().toISOString()); await notifyAlerts(db);
     });
     if (config.ingestTenders) schedule('tenders', config.tenderIntervalMin, async () => {
-      await ingestTenders(db); db.setState('last_ingest_at', new Date().toISOString()); await notifyAlerts(db);
+      await ingestTenders(db); await enrichTenders(db); db.setState('last_ingest_at', new Date().toISOString()); await notifyAlerts(db);
     });
     schedule('cleanup', 6 * 60, async () => console.log('[cleanup] видалено', db.cleanup(config.retentionDays)));
   }
