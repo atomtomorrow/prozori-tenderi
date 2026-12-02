@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { config } from './config.js';
 import { openDb } from './db.js';
-import { GROUPS, SALE_GROUPS, TENDER_GROUPS, STATUS, REGIONS, linksFor, fill, TERMINAL_STATUSES } from './normalize.js';
+import { GROUPS, SALE_GROUPS, TENDER_GROUPS, STATUS, REGIONS, linksFor, fill, TERMINAL_STATUSES, OPEN_STATUSES } from './normalize.js';
 
 export const BUCKETS = 256;
 /** FNV-1a 32-bit по кодах UTF-16 — такий самий у web/app.js */
@@ -16,7 +16,9 @@ export function bucketOf(id) {
 const searchText = (...parts) => (' ' + parts.filter(Boolean).join(' ').toLowerCase().replace(/[^\p{L}\p{N}:]+/gu, ' ').replace(/\s+/g, ' ').trim());
 
 // Колонки компактних карток
-export const COLS = ['id', 'code', 'title', 'status', 'groups', 'region', 'price', 'currency', 'valuePeriod', 'deadline', 'auctionStart', 'firstSeen', 'photo', 'text'];
+export const COLS = ['id', 'code', 'title', 'status', 'groups', 'region', 'price', 'currency', 'valuePeriod', 'deadline', 'auctionStart', 'firstSeen', 'photo', 'x'];
+export const PHOTO_PREFIX = 'https://procedure.prozorro.sale/api/documents/public/';
+const d16 = (v) => (v ? String(v).slice(0, 16) : null); // хвилинна точність, UTC
 
 export function exportStatic(db, out) {
   fs.rmSync(out, { recursive: true, force: true });
@@ -30,12 +32,14 @@ export function exportStatic(db, out) {
   const rows = db.raw.prepare('SELECT * FROM items ORDER BY first_seen DESC, rid DESC').iterate();
   for (const r of rows) {
     if (term.has(r.status)) continue;
+    if (r.kind === 'tender' && !OPEN_STATUSES.includes(r.status)) continue; // тендери — лише відкриті
     const detail = r.detail ? JSON.parse(r.detail) : {};
     const groups = r.groups.split(',').filter(Boolean);
     const card = {
       id: r.id, code: r.code, title: r.title, status: r.status, groups, region: r.region, price: r.price, currency: r.currency === 'UAH' ? null : r.currency,
-      valuePeriod: r.value_period, deadline: r.deadline, auctionStart: r.auction_start, firstSeen: r.first_seen, photo: r.photo,
-      text: searchText(r.title, r.code, r.seller, r.locality, ...(detail.cadastral || [])),
+      valuePeriod: r.value_period, deadline: d16(r.deadline), auctionStart: d16(r.auction_start), firstSeen: d16(r.first_seen),
+      photo: r.photo && r.photo.startsWith(PHOTO_PREFIX) ? '~' + r.photo.slice(PHOTO_PREFIX.length) : r.photo,
+      x: searchText(r.seller, r.locality, ...(detail.cadastral || [])) || null,
     };
     lists[r.kind]?.push(COLS.map((c) => card[c] ?? null));
     const b = bucketOf(r.id);
@@ -49,6 +53,7 @@ export function exportStatic(db, out) {
   }
 
   for (const [k, list] of Object.entries(lists)) fs.writeFileSync(path.join(out, 'data', `${k}.json`), JSON.stringify({ cols: COLS, rows: list }));
+  // сумісність: rows із колонками cols
   for (let i = 0; i < BUCKETS; i++) {
     const b = i.toString(16).padStart(2, '0');
     fs.writeFileSync(path.join(out, 'data', 'd', `${b}.json`), JSON.stringify(buckets.get(b) || {}));

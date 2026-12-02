@@ -71,6 +71,17 @@ const TENDER_FIELDS = [
   'auctionPeriod', 'mainProcurementCategory', 'procurementMethodType',
 ].join(',');
 
+let keysLogged = false;
+function logKeys(list) {
+  if (keysLogged || !list.length) return;
+  keysLogged = true;
+  const counts = {};
+  for (const r of list) for (const k of Object.keys(r)) counts[k] = (counts[k] || 0) + 1;
+  const cats = {};
+  for (const r of list) cats[r.mainProcurementCategory ?? '∅'] = (cats[r.mainProcurementCategory ?? '∅'] || 0) + 1;
+  log('tender keys', JSON.stringify(counts), 'categories', JSON.stringify(cats));
+}
+
 function tenderUrl(params) {
   const u = new URL(config.tenderFeedUrl);
   u.searchParams.set('limit', '1000');
@@ -96,6 +107,7 @@ export async function ingestTenders(db, { fetcher = fetchJson, maxPages = 300 } 
       }
       const list = page?.data || [];
       if (!list.length) break;
+      logKeys(list);
       db.tx(() => { for (const raw of list) store(db, parseTender(raw), stats); });
       const oldest = list[list.length - 1]?.dateModified;
       back = page?.next_page?.offset;
@@ -109,6 +121,7 @@ export async function ingestTenders(db, { fetcher = fetchJson, maxPages = 300 } 
     const page = await fetcher(tenderUrl({ offset }));
     stats.pages++;
     const list = page?.data || [];
+    logKeys(list);
     if (list.length) db.tx(() => { for (const raw of list) store(db, parseTender(raw), stats); });
     const next = page?.next_page?.offset;
     if (next && next !== offset) { offset = next; db.setState('tender_offset', offset); }

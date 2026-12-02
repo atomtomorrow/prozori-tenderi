@@ -84,7 +84,14 @@ function loadKind(kind) {
   if (!kindCache[kind]) {
     kindCache[kind] = fetch(`data/${kind}.json`, { cache: 'no-cache' })
       .then((r) => { if (!r.ok) throw new Error('Дані ще оновлюються, спробуйте за хвилину'); return r.json(); })
-      .then(({ cols, rows }) => rows.map((row) => { const o = { kind }; cols.forEach((c, i) => { o[c] = row[i]; }); o.currency = o.currency || 'UAH'; return o; }))
+      .then(({ cols, rows }) => rows.map((row) => {
+        const o = { kind }; cols.forEach((c, i) => { o[c] = row[i]; });
+        o.currency = o.currency || 'UAH';
+        for (const k of ['deadline', 'auctionStart', 'firstSeen']) if (o[k] && o[k].length === 16) o[k] += ':00.000Z';
+        if (o.photo && o.photo[0] === '~') o.photo = 'https://procedure.prozorro.sale/api/documents/public/' + o.photo.slice(1);
+        o.text = ' ' + [o.title, o.code, o.x].filter(Boolean).join(' ').toLowerCase().replace(/[^\p{L}\p{N}:]+/gu, ' ');
+        return o;
+      }))
       .catch((e) => { delete kindCache[kind]; throw e; });
   }
   return kindCache[kind];
