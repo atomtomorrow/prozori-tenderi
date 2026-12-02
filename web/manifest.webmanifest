@@ -1,0 +1,25 @@
+{
+  "id": "./",
+  "name": "Прозорі тендери — аукціони та тендери",
+  "short_name": "Прозорі тендери",
+  "description": "Аукціони Prozorro.Sale і тендери Prozorro: земля, нерухомість, авто, конфіскат, держзакупівлі. Пошук, обране, сповіщення про нові лоти.",
+  "lang": "uk",
+  "dir": "ltr",
+  "start_url": "./?source=pwa",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F4F6FB",
+  "theme_color": "#2440B8",
+  "categories": ["business", "productivity", "finance"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Земля", "url": "./#/search?kind=auction&group=land", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Тендери", "url": "./#/search?kind=tender", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Сповіщення", "url": "./#/alerts", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

@@ -1,0 +1,68 @@
+name: Дані та сайт (GitHub Pages)
+
+on:
+  schedule:
+    - cron: '7,37 * * * *'   # кожні 30 хв
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['web/**', 'server/**', '.github/workflows/data.yml']
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: data-pages
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Відновити базу
+        uses: actions/cache/restore@v4
+        with:
+          path: data
+          key: prozori-db-${{ github.run_id }}
+          restore-keys: prozori-db-
+
+      - name: Тести
+        run: node --test --no-warnings server/test/*.test.js
+
+      - name: Завантажити нові лоти
+        env:
+          PARTNER_AUCTION_URL: ${{ vars.PARTNER_AUCTION_URL }}
+          PARTNER_TENDER_URL: ${{ vars.PARTNER_TENDER_URL }}
+        run: node --no-warnings server/run-once.js
+
+      - name: Зберегти базу
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: data
+          key: prozori-db-${{ github.run_id }}
+
+      - name: Експорт статичного сайту
+        env:
+          PARTNER_AUCTION_URL: ${{ vars.PARTNER_AUCTION_URL }}
+          PARTNER_TENDER_URL: ${{ vars.PARTNER_TENDER_URL }}
+        run: node --no-warnings server/export-static.js public
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+      - id: deploy
+        uses: actions/deploy-pages@v4

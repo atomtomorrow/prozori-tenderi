@@ -1,0 +1,46 @@
+plugins {
+    id 'com.android.application'
+}
+
+def env = System.getenv()
+def ksFile = env['KEYSTORE_FILE']
+def runNumber = (env['GITHUB_RUN_NUMBER'] ?: '1') as Integer
+
+android {
+    namespace 'ua.prozori.tenderi'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'ua.prozori.tenderi'
+        minSdk 24
+        targetSdk 35
+        versionCode runNumber
+        versionName "1.0.${runNumber}"
+        buildConfigField 'String', 'APP_URL', "\"${project.property('APP_URL')}\""
+    }
+
+    buildFeatures { buildConfig true }
+
+    signingConfigs {
+        release {
+            if (ksFile && file(ksFile).exists()) {
+                storeFile file(ksFile)
+                storePassword env['KEYSTORE_PASSWORD']
+                keyAlias env['KEY_ALIAS']
+                keyPassword env['KEY_PASSWORD']
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig (ksFile && file(ksFile).exists()) ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

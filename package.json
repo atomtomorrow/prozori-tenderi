@@ -1,0 +1,14 @@
+{
+  "name": "prozori-tenderi",
+  "version": "1.0.0",
+  "description": "Прозорі тендери — аукціони Prozorro.Sale і тендери Prozorro в одному застосунку",
+  "type": "module",
+  "private": true,
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "start": "node server/server.js",
+    "dev": "NO_INGEST=1 node server/server.js",
+    "seed": "node server/seed-dev.js",
+    "test": "node --test --no-warnings server/test/*.test.js"
+  }
+}

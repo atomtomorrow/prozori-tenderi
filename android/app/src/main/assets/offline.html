@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; font: 16px/1.5 system-ui, Roboto, sans-serif; background: #F4F6FB; color: #141A33; text-align: center; padding: 24px; box-sizing: border-box; }
+  @media (prefers-color-scheme: dark) { body { background: #0E1222; color: #E9ECF8; } }
+  h1 { font-size: 22px; margin: 16px 0 6px; }
+  p { color: #5F6782; margin: 0 0 24px; }
+  button { border: 0; border-radius: 14px; padding: 14px 28px; font: inherit; font-weight: 700; background: #2440B8; color: #fff; }
+  svg { width: 64px; height: 64px; color: #2440B8; }
+</style></head>
+<body><div>
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 8.8a15 15 0 0 1 4.2-2.6M10.7 5.1A15 15 0 0 1 22 8.8M5 12.5a10 10 0 0 1 5.2-2.7M16.8 11a10 10 0 0 1 2.2 1.5M8.5 16a5 5 0 0 1 7 0M12 20h.01M3 3l18 18"/></svg>
+  <h1>Немає з’єднання</h1>
+  <p>Перевірте інтернет і спробуйте ще раз.</p>
+  <button onclick="window.AndroidApp ? AndroidApp.retry() : location.reload()">Спробувати ще</button>
+</div></body></html>
