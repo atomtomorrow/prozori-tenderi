@@ -4,6 +4,7 @@ plugins {
 
 def env = System.getenv()
 def ksFile = env['KEYSTORE_FILE']
+def hasRelease = ksFile && new File(ksFile).exists()
 def runNumber = (env['GITHUB_RUN_NUMBER'] ?: '1') as Integer
 
 android {
@@ -22,8 +23,16 @@ android {
     buildFeatures { buildConfig true }
 
     signingConfigs {
+        // Постійний debug-ключ у репозиторії: оновлення APK ставляться поверх попередніх.
+        // Для Google Play задайте секрети KEYSTORE_B64 / KEYSTORE_PASSWORD / KEY_ALIAS / KEY_PASSWORD.
+        debug {
+            storeFile file('debug.keystore')
+            storePassword 'android'
+            keyAlias 'androiddebugkey'
+            keyPassword 'android'
+        }
         release {
-            if (ksFile && file(ksFile).exists()) {
+            if (hasRelease) {
                 storeFile file(ksFile)
                 storePassword env['KEYSTORE_PASSWORD']
                 keyAlias env['KEY_ALIAS']
@@ -35,7 +44,7 @@ android {
     buildTypes {
         release {
             minifyEnabled false
-            signingConfig (ksFile && file(ksFile).exists()) ? signingConfigs.release : signingConfigs.debug
+            signingConfig hasRelease ? signingConfigs.release : signingConfigs.debug
         }
     }
 
